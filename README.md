@@ -1,50 +1,94 @@
-# Welcome to your Expo app 👋
+# PlateIt 🍽️
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Photograph your fridge. See what's in it. Cook something with it.
 
-## Get started
+PlateIt uses a frontier vision model to identify everything in a photo of your
+fridge, keeps a pantry that stays accurate across scans, and suggests dishes you
+can actually make with what you have — not what a recipe site wishes you had.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Status: planning complete, implementation not started
 
-2. Start the app
+This repository currently contains an Expo/React Native camera scaffold and a
+**complete build plan**. No backend exists yet.
 
-   ```bash
-   npx expo start
-   ```
+**→ Start with [`docs/`](./docs/README.md).**
 
-In the output, you'll find options to open the app in a
+| Document | Covers |
+|---|---|
+| [01 — Product](./docs/01-product.md) | What we're building, for whom, and what we're deliberately not building |
+| [02 — Architecture](./docs/02-architecture.md) | System shape, repo layout, technology choices |
+| [03 — AI pipeline](./docs/03-ai-pipeline.md) | Models, prompts, schemas, tools — the heart of the product |
+| [04 — Data model](./docs/04-data-model.md) | Schema and the pantry reconciliation algorithm |
+| [05 — API contract](./docs/05-api.md) | HTTP surface between client and backend |
+| [06 — Mobile client](./docs/06-client.md) | Screens, navigation, state, capture UX |
+| [07 — Cost & caching](./docs/07-cost-and-caching.md) | What a scan costs and the four layers that keep it down |
+| [08 — Privacy & safety](./docs/08-privacy-safety.md) | Photo handling, allergens, food-safety claims |
+| [09 — Evaluation](./docs/09-evaluation.md) | How the model choice gets proven rather than asserted |
+| [10 — Roadmap](./docs/10-roadmap.md) | Nine phases, ~17–24 engineer-weeks to v1.0 |
+| [11 — Risks](./docs/11-risks.md) | What could sink this, and the decisions still open |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## How it works
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+   📸  capture          Up to 4 photos, resized to 2576px, EXIF stripped on device
+        ↓
+   👁️  identify         claude-opus-5 → structured inventory, with a region-zoom
+                        tool so it can read labels it can't quite make out
+        ↓
+   ✏️  review           You correct it. Confidence is shown, not hidden.
+        ↓
+   🥘  cook             claude-sonnet-5 → dishes constrained to what you have
+        ↓
+   📦  pantry           Persists, reconciles across scans, estimates expiry
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Two models, chosen for different reasons: the best available vision model where
+accuracy determines whether the product works at all, and a cheaper, faster model
+for the text task of turning a list into recipes. Both choices are settled by a
+labelled eval set rather than assumed — see
+[09 — Evaluation](./docs/09-evaluation.md).
 
-## Learn more
+## Planned stack
 
-To learn more about developing your project with Expo, look at the following resources:
+| Layer | Technology |
+|---|---|
+| Mobile | Expo SDK 53 · React Native 0.79 · React 19 · expo-router · TypeScript |
+| Backend | Python 3.12 · FastAPI · SQLAlchemy 2.0 · Alembic · ARQ |
+| Data | PostgreSQL · Redis · S3-compatible object storage |
+| AI | Anthropic API — `claude-opus-5` (vision), `claude-sonnet-5` (recipes) |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## What's here today
 
-## Join the community
+```
+app/
+├── _layout.tsx      bare expo-router stack
+└── index.tsx        working camera screen — captures a photo, saves to gallery
+assets/
+docs/                ← the plan
+```
 
-Join our community of developers creating universal apps.
+The camera screen is a reasonable starting point for the capture flow. It gets
+refactored in [Phase 1](./docs/10-roadmap.md#phase-1--vision--inventory):
+multi-shot capture, on-device resizing, EXIF stripping, and upload instead of a
+gallery write.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Running the scaffold
+
+```bash
+npm install
+npx expo start
+```
+
+Note that [Phase 0](./docs/10-roadmap.md#phase-0--repository-hygiene) fixes three
+existing defects before anything else: a broken icon path in `app.json`, three
+referenced asset files that don't exist, and a `package.json` script pointing at a
+missing file.
+
+## Contributing
+
+Not yet open for contributions. Once Phase 0 lands, `CONTRIBUTING.md` will
+describe the setup.
